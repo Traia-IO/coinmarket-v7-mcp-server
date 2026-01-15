@@ -12,7 +12,7 @@ Architecture:
 Generated from OpenAPI: 
 
 Environment Variables:
-- COINMARKET_V7_API_KEY: Server's internal API key (for paid requests)
+- COINMARKET_V6_API_KEY: Server's internal API key (for paid requests)
 - SERVER_ADDRESS: Payment address (IATP wallet contract)
 - MCP_OPERATOR_PRIVATE_KEY: Operator signing key
 - D402_TESTING_MODE: Skip facilitator (default: true)
@@ -57,9 +57,9 @@ SERVER_ADDRESS = os.getenv("SERVER_ADDRESS")
 if not SERVER_ADDRESS:
     raise ValueError("SERVER_ADDRESS required for payment protocol")
 
-API_KEY = os.getenv("COINMARKET_V7_API_KEY")
+API_KEY = os.getenv("COINMARKET_V6_API_KEY")
 if not API_KEY:
-    logger.warning(f"⚠️  COINMARKET_V7_API_KEY not set - payment required for all requests")
+    logger.warning(f"⚠️  COINMARKET_V6_API_KEY not set - payment required for all requests")
 
 logger.info("="*80)
 logger.info(f"Coinmarket v7 MCP Server (FastMCP + D402 Wrapper)")
@@ -600,7 +600,7 @@ async def metadata(
     description="Returns a paginated list of all active cryptocurre"
 
 )
-async def coinmarketcap_id_map_qlac(
+async def coinmarketcap_id_map_ngxd(
     context: Context,
     listing_status: str = "active",
     slug: Optional[str] = None,
@@ -629,7 +629,7 @@ async def coinmarketcap_id_map_qlac(
         Dictionary with API response
 
     Example Usage:
-        await coinmarketcap_id_map_qlac()
+        await coinmarketcap_id_map_ngxd()
 
         Note: 'context' parameter is auto-injected by MCP framework
     """
@@ -668,7 +668,7 @@ async def coinmarketcap_id_map_qlac(
         return response.json()
 
     except Exception as e:
-        logger.error(f"Error in coinmarketcap_id_map_qlac: {e}")
+        logger.error(f"Error in coinmarketcap_id_map_ngxd: {e}")
         return {"error": str(e), "endpoint": "/v1/exchange/map"}
 
 
@@ -689,7 +689,7 @@ async def coinmarketcap_id_map_qlac(
     description="Returns a mapping of all supported fiat currencies"
 
 )
-async def coinmarketcap_id_map_4cn7(
+async def coinmarketcap_id_map_onqv(
     context: Context,
     start: int = 1,
     limit: Optional[int] = None,
@@ -712,7 +712,7 @@ async def coinmarketcap_id_map_4cn7(
         Dictionary with API response
 
     Example Usage:
-        await coinmarketcap_id_map_4cn7()
+        await coinmarketcap_id_map_onqv()
 
         Note: 'context' parameter is auto-injected by MCP framework
     """
@@ -748,7 +748,7 @@ async def coinmarketcap_id_map_4cn7(
         return response.json()
 
     except Exception as e:
-        logger.error(f"Error in coinmarketcap_id_map_4cn7: {e}")
+        logger.error(f"Error in coinmarketcap_id_map_onqv: {e}")
         return {"error": str(e), "endpoint": "/v1/fiat/map"}
 
 
@@ -993,7 +993,6 @@ async def metadata_v2(
     context: Context,
     id: Optional[str] = None,
     slug: Optional[str] = None,
-    symbol: Optional[str] = None,
     address: Optional[str] = None,
     skip_invalid: bool = False,
     aux: str = "urls,logo,description,tags,platform,date_added,notice"
@@ -1007,7 +1006,6 @@ async def metadata_v2(
         context: MCP context (auto-injected by framework, not user-provided)
         id: One or more comma-separated CoinMarketCap cryptocurrency IDs. Example: "1,2" (optional) Examples: "1", "2"
         slug: Alternatively pass a comma-separated list of cryptocurrency slugs. Example: "bitcoin,ethereum" (optional) Examples: "bitcoin", "ethereum"
-        symbol: Alternatively pass one or more comma-separated cryptocurrency symbols. Example: "BTC,ETH". At least one "id" *or* "slug" *or* "symbol" is required for this request. Please note that starting in the v2 endpoint, due to the fact that a symbol is not unique, if you request by symbol each data response will contain an array of objects containing all of the coins that use each requested symbol. The v1 endpoint will still return a single object, the highest ranked coin using that symbol. (optional) Examples: "BTC", "ETH"
         address: Alternatively pass in a contract address. Example: "0xc40af1e4fecfa05ce6bab79dcd8b373d2e436c4e" (optional) Examples: "0xc40af1e4fecfa05ce6bab79dcd8b373d2e436c4e"
         skip_invalid: Pass `true` to relax request validation rules. When requesting records on multiple cryptocurrencies an error is returned if any invalid cryptocurrencies are requested or a cryptocurrency does not have matching records in the requested timeframe. If set to true, invalid lookups will be skipped allowing valid cryptocurrencies to still be returned. (optional, default: False)
         aux: Optionally specify a comma-separated list of supplemental data fields to return. Pass `urls,logo,description,tags,platform,date_added,notice,status` to include all auxiliary fields. (optional, default: "urls,logo,description,tags,platform,date_added,notice")
@@ -1016,7 +1014,7 @@ async def metadata_v2(
         Dictionary with API response
 
     Example Usage:
-        await metadata_v2(symbol="BTC")
+        await metadata_v2(slug="bitcoin")
 
         Note: 'context' parameter is auto-injected by MCP framework
     """
@@ -1029,7 +1027,6 @@ async def metadata_v2(
         params = {
             "id": id,
             "slug": slug,
-            "symbol": symbol,
             "address": address,
             "skip_invalid": str(skip_invalid).lower(),
             "aux": aux
@@ -1975,6 +1972,353 @@ async def quotes_latest_v1_deprecated(
     except Exception as e:
         logger.error(f"Error in quotes_latest_v1_deprecated: {e}")
         return {"error": str(e), "endpoint": "/v1/cryptocurrency/quotes/latest"}
+
+
+@mcp.tool()
+@require_payment_for_tool(
+    price=TokenAmount(
+        amount="10000000000000",  # 1e-05 tokens
+        asset=TokenAsset(
+            address="0x3e17730bb2ca51a8D5deD7E44c003A2e95a4d822",
+            decimals=18,
+            network="sepolia",
+            eip712=EIP712Domain(
+                name="IATPWallet",
+                version="1"
+            )
+        )
+    ),
+    description="Returns a paginated list of all trending cryptocur"
+
+)
+async def trending_gainers_losers(
+    context: Context,
+    start: int = 1,
+    limit: int = 100,
+    time_period: str = "24h",
+    convert: Optional[str] = None,
+    convert_id: Optional[str] = None,
+    sort: str = "percent_change_24h",
+    sort_dir: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Returns a paginated list of all trending cryptocurrencies, determined and sorted by the largest price gains or losses. You may sort against any of the following: **percent_change_24h**: 24 hour trading price percentage change for each currency. **This endpoint is available on the following <a href="https://coinmarketcap.com/api/features" target="_blank">API plans</a>:** - Startup - Standard - Professional - Enterprise **Cache / Update frequency:** Every 10 minutes. **Plan credit use:** 1 call credit per 200 cryptocurrencies returned (rounded up) and 1 call credit per `convert` option beyond the first. **CMC equivalent pages:** Our cryptocurrency Gainers & Losers page [coinmarketcap.com/gainers-losers/](https://coinmarketcap.com/gainers-losers/).
+
+    Generated from OpenAPI endpoint: GET /v1/cryptocurrency/trending/gainers-losers
+
+    Args:
+        context: MCP context (auto-injected by framework, not user-provided)
+        start: Optionally offset the start (1-based index) of the paginated list of items to return. (optional, default: 1)
+        limit: Optionally specify the number of results to return. Use this parameter and the "start" parameter to determine your own pagination size. (optional, default: 100)
+        time_period: Adjusts the overall window of time for the biggest gainers and losers. (optional, default: "24h")
+        convert: Optionally calculate market quotes in up to 120 currencies at once by passing a comma-separated list of cryptocurrency or fiat currency symbols. Each additional convert option beyond the first requires an additional call credit. A list of supported fiat options can be found [here](#section/Standards-and-Conventions). Each conversion is returned in its own "quote" object. (optional)
+        convert_id: Optionally calculate market quotes by CoinMarketCap ID instead of symbol. This option is identical to `convert` outside of ID format. Ex: convert_id=1,2781 would replace convert=BTC,USD in your query. This parameter cannot be used when `convert` is used. (optional)
+        sort: What field to sort the list of cryptocurrencies by. (optional, default: "percent_change_24h")
+        sort_dir: The direction in which to order cryptocurrencies against the specified sort. (optional)
+
+    Returns:
+        Dictionary with API response
+
+    Example Usage:
+        await trending_gainers_losers()
+
+        Note: 'context' parameter is auto-injected by MCP framework
+    """
+    # Payment already verified by @require_payment_for_tool decorator
+    # Get API key using helper (handles request.state fallback)
+    api_key = get_active_api_key(context)
+
+    try:
+        url = f"https://pro-api.coinmarketcap.com/v1/cryptocurrency/trending/gainers-losers"
+        params = {
+            "start": start,
+            "limit": limit,
+            "time_period": time_period,
+            "convert": convert,
+            "convert_id": convert_id,
+            "sort": sort,
+            "sort_dir": sort_dir
+        }
+        params = {k: v for k, v in params.items() if v is not None}
+        headers = {}
+        if api_key:
+            # Custom header (primary)
+            headers["X-CMC_PRO_API_KEY"] = api_key
+            # Also send standard formats for robustness
+            headers["Authorization"] = f"Bearer {api_key}"
+            headers["X-API-Key"] = api_key
+
+        response = requests.get(
+            url,
+            params=params,
+            headers=headers,
+            timeout=30
+        )
+        response.raise_for_status()
+
+        return response.json()
+
+    except Exception as e:
+        logger.error(f"Error in trending_gainers_losers: {e}")
+        return {"error": str(e), "endpoint": "/v1/cryptocurrency/trending/gainers-losers"}
+
+
+@mcp.tool()
+@require_payment_for_tool(
+    price=TokenAmount(
+        amount="10000000000000",  # 1e-05 tokens
+        asset=TokenAsset(
+            address="0x3e17730bb2ca51a8D5deD7E44c003A2e95a4d822",
+            decimals=18,
+            network="sepolia",
+            eip712=EIP712Domain(
+                name="IATPWallet",
+                version="1"
+            )
+        )
+    ),
+    description="Returns a paginated list of all trending cryptocur"
+
+)
+async def trending_latest(
+    context: Context,
+    start: int = 1,
+    limit: int = 100,
+    time_period: str = "24h",
+    convert: Optional[str] = None,
+    convert_id: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Returns a paginated list of all trending cryptocurrency market data, determined and sorted by CoinMarketCap search volume. **This endpoint is available on the following <a href="https://coinmarketcap.com/api/features" target="_blank">API plans</a>:** - Startup - Standard - Professional - Enterprise **Cache / Update frequency:** Every 10 minutes. **Plan credit use:** 1 call credit per 200 cryptocurrencies returned (rounded up) and 1 call credit per `convert` option beyond the first. **CMC equivalent pages:** Our cryptocurrency Trending page [coinmarketcap.com/trending-cryptocurrencies/](https://coinmarketcap.com/trending-cryptocurrencies/).
+
+    Generated from OpenAPI endpoint: GET /v1/cryptocurrency/trending/latest
+
+    Args:
+        context: MCP context (auto-injected by framework, not user-provided)
+        start: Optionally offset the start (1-based index) of the paginated list of items to return. (optional, default: 1)
+        limit: Optionally specify the number of results to return. Use this parameter and the "start" parameter to determine your own pagination size. (optional, default: 100)
+        time_period: Adjusts the overall window of time for the latest trending coins. (optional, default: "24h")
+        convert: Optionally calculate market quotes in up to 120 currencies at once by passing a comma-separated list of cryptocurrency or fiat currency symbols. Each additional convert option beyond the first requires an additional call credit. A list of supported fiat options can be found [here](#section/Standards-and-Conventions). Each conversion is returned in its own "quote" object. (optional)
+        convert_id: Optionally calculate market quotes by CoinMarketCap ID instead of symbol. This option is identical to `convert` outside of ID format. Ex: convert_id=1,2781 would replace convert=BTC,USD in your query. This parameter cannot be used when `convert` is used. (optional)
+
+    Returns:
+        Dictionary with API response
+
+    Example Usage:
+        await trending_latest()
+
+        Note: 'context' parameter is auto-injected by MCP framework
+    """
+    # Payment already verified by @require_payment_for_tool decorator
+    # Get API key using helper (handles request.state fallback)
+    api_key = get_active_api_key(context)
+
+    try:
+        url = f"https://pro-api.coinmarketcap.com/v1/cryptocurrency/trending/latest"
+        params = {
+            "start": start,
+            "limit": limit,
+            "time_period": time_period,
+            "convert": convert,
+            "convert_id": convert_id
+        }
+        params = {k: v for k, v in params.items() if v is not None}
+        headers = {}
+        if api_key:
+            # Custom header (primary)
+            headers["X-CMC_PRO_API_KEY"] = api_key
+            # Also send standard formats for robustness
+            headers["Authorization"] = f"Bearer {api_key}"
+            headers["X-API-Key"] = api_key
+
+        response = requests.get(
+            url,
+            params=params,
+            headers=headers,
+            timeout=30
+        )
+        response.raise_for_status()
+
+        return response.json()
+
+    except Exception as e:
+        logger.error(f"Error in trending_latest: {e}")
+        return {"error": str(e), "endpoint": "/v1/cryptocurrency/trending/latest"}
+
+
+@mcp.tool()
+@require_payment_for_tool(
+    price=TokenAmount(
+        amount="10000000000000",  # 1e-05 tokens
+        asset=TokenAsset(
+            address="0x3e17730bb2ca51a8D5deD7E44c003A2e95a4d822",
+            decimals=18,
+            network="sepolia",
+            eip712=EIP712Domain(
+                name="IATPWallet",
+                version="1"
+            )
+        )
+    ),
+    description="Returns a paginated list of all trending cryptocur"
+
+)
+async def trending_most_visited(
+    context: Context,
+    start: int = 1,
+    limit: int = 100,
+    time_period: str = "24h",
+    convert: Optional[str] = None,
+    convert_id: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Returns a paginated list of all trending cryptocurrency market data, determined and sorted by traffic to coin detail pages. **This endpoint is available on the following <a href="https://coinmarketcap.com/api/features" target="_blank">API plans</a>:** - Startup - Standard - Professional - Enterprise **Cache / Update frequency:** Every 24 hours. **Plan credit use:** 1 call credit per 200 cryptocurrencies returned (rounded up) and 1 call credit per `convert` option beyond the first. **CMC equivalent pages:** The CoinMarketCap “Most Visited” trending list. [coinmarketcap.com/most-viewed-pages/](https://coinmarketcap.com/most-viewed-pages/).
+
+    Generated from OpenAPI endpoint: GET /v1/cryptocurrency/trending/most-visited
+
+    Args:
+        context: MCP context (auto-injected by framework, not user-provided)
+        start: Optionally offset the start (1-based index) of the paginated list of items to return. (optional, default: 1)
+        limit: Optionally specify the number of results to return. Use this parameter and the "start" parameter to determine your own pagination size. (optional, default: 100)
+        time_period: Adjusts the overall window of time for most visited currencies. (optional, default: "24h")
+        convert: Optionally calculate market quotes in up to 120 currencies at once by passing a comma-separated list of cryptocurrency or fiat currency symbols. Each additional convert option beyond the first requires an additional call credit. A list of supported fiat options can be found [here](#section/Standards-and-Conventions). Each conversion is returned in its own "quote" object. (optional)
+        convert_id: Optionally calculate market quotes by CoinMarketCap ID instead of symbol. This option is identical to `convert` outside of ID format. Ex: convert_id=1,2781 would replace convert=BTC,USD in your query. This parameter cannot be used when `convert` is used. (optional)
+
+    Returns:
+        Dictionary with API response
+
+    Example Usage:
+        await trending_most_visited()
+
+        Note: 'context' parameter is auto-injected by MCP framework
+    """
+    # Payment already verified by @require_payment_for_tool decorator
+    # Get API key using helper (handles request.state fallback)
+    api_key = get_active_api_key(context)
+
+    try:
+        url = f"https://pro-api.coinmarketcap.com/v1/cryptocurrency/trending/most-visited"
+        params = {
+            "start": start,
+            "limit": limit,
+            "time_period": time_period,
+            "convert": convert,
+            "convert_id": convert_id
+        }
+        params = {k: v for k, v in params.items() if v is not None}
+        headers = {}
+        if api_key:
+            # Custom header (primary)
+            headers["X-CMC_PRO_API_KEY"] = api_key
+            # Also send standard formats for robustness
+            headers["Authorization"] = f"Bearer {api_key}"
+            headers["X-API-Key"] = api_key
+
+        response = requests.get(
+            url,
+            params=params,
+            headers=headers,
+            timeout=30
+        )
+        response.raise_for_status()
+
+        return response.json()
+
+    except Exception as e:
+        logger.error(f"Error in trending_most_visited: {e}")
+        return {"error": str(e), "endpoint": "/v1/cryptocurrency/trending/most-visited"}
+
+
+@mcp.tool()
+@require_payment_for_tool(
+    price=TokenAmount(
+        amount="10000000000000",  # 1e-05 tokens
+        asset=TokenAsset(
+            address="0x3e17730bb2ca51a8D5deD7E44c003A2e95a4d822",
+            decimals=18,
+            network="sepolia",
+            eip712=EIP712Domain(
+                name="IATPWallet",
+                version="1"
+            )
+        )
+    ),
+    description="Returns an interval of historic quotes for any exc"
+
+)
+async def quotes_historical(
+    context: Context,
+    id: Optional[str] = None,
+    slug: Optional[str] = None,
+    time_start: Optional[str] = None,
+    time_end: Optional[str] = None,
+    count: float = 10,
+    interval: str = "5m",
+    convert: Optional[str] = None,
+    convert_id: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Returns an interval of historic quotes for any exchange based on time and interval parameters. **Technical Notes** - A historic quote for every "interval" period between your "time_start" and "time_end" will be returned. - If a "time_start" is not supplied, the "interval" will be applied in reverse from "time_end". - If "time_end" is not supplied, it defaults to the current time. - At each "interval" period, the historic quote that is closest in time to the requested time will be returned. - If no historic quotes are available in a given "interval" period up until the next interval period, it will be skipped. - This endpoint supports requesting multiple exchanges in the same call. Please note the API response will be wrapped in an additional object in this case. **Interval Options** There are 2 types of time interval formats that may be used for "interval". The first are calendar year and time constants in UTC time: **"hourly"** - Get the first quote available at the beginning of each calendar hour. **"daily"** - Get the first quote available at the beginning of each calendar day. **"weekly"** - Get the first quote available at the beginning of each calendar week. **"monthly"** - Get the first quote available at the beginning of each calendar month. **"yearly"** - Get the first quote available at the beginning of each calendar year. The second are relative time intervals. **"m"**: Get the first quote available every "m" minutes (60 second intervals). Supported minutes are: "5m", "10m", "15m", "30m", "45m". **"h"**: Get the first quote available every "h" hours (3600 second intervals). Supported hour intervals are: "1h", "2h", "3h", "4h", "6h", "12h". **"d"**: Get the first quote available every "d" days (86400 second intervals). Supported day intervals are: "1d", "2d", "3d", "7d", "14d", "15d", "30d", "60d", "90d", "365d". **This endpoint is available on the following <a href="https://coinmarketcap.com/api/features" target="_blank">API plans</a>:** - ~~Basic~~ - Hobbyist (1 month) - Startup (1 month) - Standard (3 month) - Professional (Up to 12 months) - Enterprise (Up to 6 years) **Note:** You may use the /exchange/map endpoint to receive a list of earliest historical dates that may be fetched for each exchange as `first_historical_data`. This timestamp will either be the date CoinMarketCap first started tracking the exchange or 2018-04-26T00:45:00.000Z, the earliest date this type of historical data is available for. **Cache / Update frequency:** Every 5 minutes. **Plan credit use:** 1 call credit per 100 historical data points returned (rounded up) and 1 call credit per `convert` option beyond the first. **CMC equivalent pages:** No equivalent, this data is only available via API outside of our volume sparkline charts in [coinmarketcap.com/rankings/exchanges/](https://coinmarketcap.com/rankings/exchanges/).
+
+    Generated from OpenAPI endpoint: GET /v1/exchange/quotes/historical
+
+    Args:
+        context: MCP context (auto-injected by framework, not user-provided)
+        id: One or more comma-separated exchange CoinMarketCap ids. Example: "24,270" (optional) Examples: "24", "270"
+        slug: Alternatively, one or more comma-separated exchange names in URL friendly shorthand "slug" format (all lowercase, spaces replaced with hyphens). Example: "binance,kraken". At least one "id" *or* "slug" is required. (optional) Examples: "binance", "kraken"
+        time_start: Timestamp (Unix or ISO 8601) to start returning quotes for. Optional, if not passed, we'll return quotes calculated in reverse from "time_end". (optional)
+        time_end: Timestamp (Unix or ISO 8601) to stop returning quotes for (inclusive). Optional, if not passed, we'll default to the current time. If no "time_start" is passed, we return quotes in reverse order starting from this time. (optional)
+        count: The number of interval periods to return results for. Optional, required if both "time_start" and "time_end" aren't supplied. The default is 10 items. The current query limit is 10000. (optional, default: 10)
+        interval: Interval of time to return data points for. See details in endpoint description. (optional, default: "5m")
+        convert: By default market quotes are returned in USD. Optionally calculate market quotes in up to 3 other fiat currencies or cryptocurrencies. (optional)
+        convert_id: Optionally calculate market quotes by CoinMarketCap ID instead of symbol. This option is identical to `convert` outside of ID format. Ex: convert_id=1,2781 would replace convert=BTC,USD in your query. This parameter cannot be used when `convert` is used. (optional)
+
+    Returns:
+        Dictionary with API response
+
+    Example Usage:
+        await quotes_historical(slug="binance")
+
+        Note: 'context' parameter is auto-injected by MCP framework
+    """
+    # Payment already verified by @require_payment_for_tool decorator
+    # Get API key using helper (handles request.state fallback)
+    api_key = get_active_api_key(context)
+
+    try:
+        url = f"https://pro-api.coinmarketcap.com/v1/exchange/quotes/historical"
+        params = {
+            "id": id,
+            "slug": slug,
+            "time_start": time_start,
+            "time_end": time_end,
+            "count": count,
+            "interval": interval,
+            "convert": convert,
+            "convert_id": convert_id
+        }
+        params = {k: v for k, v in params.items() if v is not None}
+        headers = {}
+        if api_key:
+            # Custom header (primary)
+            headers["X-CMC_PRO_API_KEY"] = api_key
+            # Also send standard formats for robustness
+            headers["Authorization"] = f"Bearer {api_key}"
+            headers["X-API-Key"] = api_key
+
+        response = requests.get(
+            url,
+            params=params,
+            headers=headers,
+            timeout=30
+        )
+        response.raise_for_status()
+
+        return response.json()
+
+    except Exception as e:
+        logger.error(f"Error in quotes_historical: {e}")
+        return {"error": str(e), "endpoint": "/v1/exchange/quotes/historical"}
 
 
 # TODO: Add your API-specific functions here

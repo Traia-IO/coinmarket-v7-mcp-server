@@ -7,7 +7,7 @@
     "requires_api_key": true,
     "api_key_header": "Authorization",
     "api_keys": [
-      "COINMARKET_V7_API_KEY"
+      "COINMARKET_V6_API_KEY"
     ],
     "capabilities": [
       "airdrops",
@@ -16,8 +16,8 @@
       "coinmarketcap_id_map",
       "exchange_assets",
       "metadata",
-      "coinmarketcap_id_map_qlac",
-      "coinmarketcap_id_map_4cn7",
+      "coinmarketcap_id_map_ngxd",
+      "coinmarketcap_id_map_onqv",
       "key_info",
       "postman_conversion_v1",
       "price_conversion_v1_deprecated",
@@ -31,7 +31,11 @@
       "ohlcv_latest_v1_deprecated",
       "price_performance_stats_v1_deprecated",
       "quotes_historical_v1_deprecated",
-      "quotes_latest_v1_deprecated"
+      "quotes_latest_v1_deprecated",
+      "trending_gainers_losers",
+      "trending_latest",
+      "trending_most_visited",
+      "quotes_historical"
     ],
     "payment_protocol": "402",
     "dual_mode": true,
